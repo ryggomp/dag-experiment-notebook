@@ -1,0 +1,24 @@
+@startuml
+[*] --> InProgress : Create Root Node /\nBranch from Parent
+
+state "In Progress (Editable)" as InProgress {
+  InProgress : - Edit title, parameters, results, & MD notes
+  InProgress : - Add or remove parameter & result rows
+  InProgress : - Connect or unlink outgoing edges
+  InProgress : - Branch a new child (+ Branch Child)
+  InProgress : - Download node notes (.md)
+}
+
+state "Completed (Locked)" as Completed {
+  Completed : - All text fields & parameter/result rows are LOCKED
+  Completed : - Unlink & Delete are disabled
+  Completed : - Can still link new outgoing edges (Link)
+  Completed : - Can still branch a new child (+ Branch Child)
+  Completed : - Can still preview & download notes (.md)
+}
+
+InProgress --> Completed : Click status toggle\n(Lock Experiment)
+Completed --> InProgress : Click status toggle\n(Unlock for Revision)
+
+InProgress --> [*] : Click Delete Node\n(Remove node & connected edges)
+@enduml

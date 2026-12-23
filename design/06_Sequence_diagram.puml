@@ -1,0 +1,66 @@
+@startuml
+actor Researcher as User
+participant "NiceGUI Interface" as UI
+participant "Project" as Proj
+participant "ParentNode" as Parent
+participant "ChildNode" as Child
+participant "WorkspaceStore (JSON)" as Store
+
+group 1. Branch Experiment Node (Inherit Parameters & Auto-Layout)
+  User -> UI : Click parent node, then click "+ Branch Child"
+  UI -> Proj : branchNode(parentId)
+  Proj -> Parent : cloneParameters()
+  Parent --> Proj : copiedParameters
+  Proj -> Child : new ExperimentNode(copiedParameters, IN_PROGRESS)
+  Proj -> Proj : addEdge(parentId, childId)
+  Proj -> Proj : computeAutoLayout(orientation)
+  Proj --> UI : Return new ChildNode & layout
+  UI -> Store : saveAllToJSON()
+  UI --> User : Re-render graph & open ChildNode in inspector
+end
+
+group 2. Connect Edge Manually (DAG Cycle Validation)
+  User -> UI : Choose target node from dropdown & click "Link"
+  UI -> Proj : connectEdge(sourceId, targetId)
+  alt No target selected
+    Proj --> UI : LinkResult.NO_TARGET
+    UI --> User : Show "Select a target node first." warning
+  else Duplicate edge
+    Proj --> UI : LinkResult.DUPLICATE
+    UI --> User : Show "Edge already exists between these nodes." error
+  else Loop / cycle detected
+    Proj -> Proj : wouldCreateCycle(sourceId, targetId) -> true
+    Proj --> UI : LinkResult.CYCLE
+    UI --> User : Show "Cycle detected! DAG cannot contain loops." error
+  else Valid DAG connection
+    Proj -> Proj : addEdge(sourceId, targetId) & computeAutoLayout()
+    Proj --> UI : LinkResult.OK
+    UI -> Store : saveAllToJSON()
+    UI --> User : Draw new directed arrow
+  end
+end
+
+group 3. Edit Dynamic Data & Lock Node State
+  User -> UI : Add new parameter / write Markdown formula
+  UI -> Child : updateData(title, params, results, mdNote)
+  alt Node is IN_PROGRESS
+    Child --> UI : true (updated)
+    UI -> Store : saveAllToJSON()
+    UI --> User : Refresh node card on canvas
+  else Node is COMPLETED (Locked)
+    Child --> UI : false (rejected)
+    UI --> User : Ignore edit & keep locked state
+  end
+  User -> UI : Click status toggle to switch to "Completed"
+  UI -> Child : toggleState() -> COMPLETED
+  UI -> Store : saveAllToJSON()
+  UI --> User : Disable inputs, unlink, & delete; show locked warning banner
+end
+
+group 4. Download Node Markdown (.md)
+  User -> UI : Click ".md" download button
+  UI -> Child : toMarkdownDocument(projectName)
+  Child --> UI : markdownText
+  UI --> User : Download <node-title>.md
+end
+@enduml

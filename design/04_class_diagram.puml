@@ -1,0 +1,85 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+enum NodeState {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum LinkResult {
+  OK
+  NO_TARGET
+  DUPLICATE
+  CYCLE
+}
+
+class Point {
+  +x: float
+  +y: float
+}
+
+class KeyValueEntry {
+  +key: String
+  +value: String
+}
+
+class WorkspaceStore {
+  +activeProjectId: String
+  +projects: List<Project>
+  +createProject(name, topic, preset): Project
+  +switchProject(projectId): void
+  +deleteProject(projectId): boolean
+  +saveAllToJSON(): void
+  +loadAllFromJSON(): void
+  +importProjectJSON(fileData): Project
+  +exportProjectJSON(projectId): String
+}
+
+class Project {
+  +id: String
+  +name: String
+  +topic: String
+  +nextNodeNum: int
+  +nodes: List<ExperimentNode>
+  +edges: List<Edge>
+  +addRootNode(): ExperimentNode
+  +branchNode(parentId): ExperimentNode
+  +connectEdge(sourceId, targetId): LinkResult
+  -addEdge(sourceId, targetId): Edge
+  +removeEdge(edgeId): void
+  +deleteNode(nodeId): boolean
+  +wouldCreateCycle(sourceId, targetId): boolean
+  +lockedNodeCount(): int
+  +computeAutoLayout(orientation): Map<String, Point>
+  +searchNodes(query): Set<String>
+}
+
+class ExperimentNode {
+  +id: String
+  +title: String
+  +state: NodeState
+  +parameters: List<KeyValueEntry>
+  +results: List<KeyValueEntry>
+  +mdNote: String
+  +toggleState(): void
+  +isLocked(): boolean
+  +cloneParameters(): List<KeyValueEntry>
+  +updateData(title, params, results, mdNote): boolean
+  +toMarkdownDocument(projectName): String
+}
+
+class Edge {
+  +id: String
+  +sourceId: String
+  +targetId: String
+}
+
+WorkspaceStore "1" *-- "1..*" Project : manages
+Project "1" *-- "0..*" ExperimentNode : contains
+Project "1" *-- "0..*" Edge : connects
+Project ..> LinkResult : returns
+Project ..> Point : computes
+Edge ..> ExperimentNode : references by id
+ExperimentNode "1" *-- "0..*" KeyValueEntry : parameters & results
+ExperimentNode --> NodeState : has
+@enduml
